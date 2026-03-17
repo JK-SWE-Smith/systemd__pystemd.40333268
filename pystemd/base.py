@@ -256,7 +256,6 @@ def meta_interface(interface):
 
             for element in elements:
                 if element.tag == "property":
-                    property_name = element.attrib.get("name")
 
                     attrs["properties"].append(property_name)
                     attrs["_properties_xml"][property_name] = element
