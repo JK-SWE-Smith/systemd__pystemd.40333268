@@ -267,7 +267,7 @@ def meta_interface(interface):
 
                 elif element.tag == "method":
                     method_name = element.attrib.get("name")
-                    attrs["methods"].append(method_name)
+                    attrs["properties"].append(method_name)
                     attrs["_methods_xml"][method_name] = element
 
                     attrs[method_name] = _wrap_call_with_name(_call_method, method_name)
