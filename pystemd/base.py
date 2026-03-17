@@ -239,42 +239,58 @@ def extend_class_def(cls, metaclass):
 def meta_interface(interface):
     class _MetaInterface(type):
         def __new__(metacls, classname, baseclasses, attrs):
-            attrs.update(
-                {
-                    "__xml_dom": interface,
-                    "properties": [],
-                    "methods": [],
-                    "_properties_xml": {},
-                    "_methods_xml": {},
-                }
-            )
-
-            _call_method = attrs["_call_method"]
-            _get_property = attrs["_get_property"]
-            _set_property = attrs["_set_property"]
-            elements = [n for n in interface.getchildren() if etree.iselement(n)]
-
-            for element in elements:
-                if element.tag == "property":
-                    property_name = element.attrib.get("name")
-
-                    attrs["properties"].append(property_name)
-                    attrs["_properties_xml"][property_name] = element
-                    attrs[property_name] = property(
-                        _wrap_call_with_name(_get_property, property_name),
-                        _wrap_call_with_name(_set_property, property_name),
-                    )
-
-                elif element.tag == "method":
-                    method_name = element.attrib.get("name")
-                    attrs["methods"].append(method_name)
-                    attrs["_methods_xml"][method_name] = element
-
-                    attrs[method_name] = _wrap_call_with_name(_call_method, method_name)
-
-                    attrs[method_name].__name__ = method_name
-
-            return type.__new__(metacls, classname, baseclasses, attrs)
+            """TODO: Implement this function"""
+            # Get the interface XML from attrs (passed when meta_interface was called)
+            interface_xml = attrs.get("_interface_xml")
+    
+            if interface_xml is not None:
+                # Extract properties from the XML
+                properties_xml = {}
+                for child in interface_xml.getchildren():
+                    if etree.iselement(child) and child.tag == "property":
+                        name = child.attrib.get("name")
+                        if name:
+                            properties_xml[name] = child
+        
+                # Extract methods from the XML
+                methods_xml = {}
+                for child in interface_xml.getchildren():
+                    if etree.iselement(child) and child.tag == "method":
+                        name = child.attrib.get("name")
+                        if name:
+                            methods_xml[name] = child
+        
+                # Add properties and methods XML to attrs
+                attrs["_properties_xml"] = properties_xml
+                attrs["_methods_xml"] = methods_xml
+        
+                # Create property getters and setters for each property
+                for prop_name in properties_xml:
+                    # Create a getter
+                    def make_getter(name):
+                        def getter(self):
+                            return self._get_property(name)
+                        return getter
+            
+                    # Create a setter
+                    def make_setter(name):
+                        def setter(self, value):
+                            return self._set_property(name, value)
+                        return setter
+            
+                    attrs[prop_name] = property(make_getter(prop_name))
+        
+                # Create method wrappers for each method
+                for meth_name in methods_xml:
+                    # Create a method that calls _call_method
+                    def make_method(name):
+                        def method(self, *args):
+                            return self._call_method(name, *args)
+                        return method
+            
+                    attrs[meth_name] = make_method(meth_name)
+    
+            return super().__new__(metacls, classname, baseclasses, attrs)
 
     return extend_class_def(SDInterface, _MetaInterface)
 
