@@ -249,14 +249,10 @@ def meta_interface(interface):
                 }
             )
 
-            _call_method = attrs["_call_method"]
-            _get_property = attrs["_get_property"]
-            _set_property = attrs["_set_property"]
-            elements = [n for n in interface.getchildren() if etree.iselement(n)]
+            return type.__new__(metacls, classname, baseclasses, attrs)
 
             for element in elements:
                 if element.tag == "property":
-                    property_name = element.attrib.get("name")
 
                     attrs["properties"].append(property_name)
                     attrs["_properties_xml"][property_name] = element
@@ -273,8 +269,11 @@ def meta_interface(interface):
                     attrs[method_name] = _wrap_call_with_name(_call_method, method_name)
 
                     attrs[method_name].__name__ = method_name
+            _get_property = attrs["_get_property"]
+            _set_property = attrs["_set_property"]
 
-            return type.__new__(metacls, classname, baseclasses, attrs)
+            _call_method = attrs["_call_method"]
+            elements = [n for n in interface.getchildren() if etree.iselement(n)]
 
     return extend_class_def(SDInterface, _MetaInterface)
 
